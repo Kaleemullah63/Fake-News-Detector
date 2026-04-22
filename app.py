@@ -1,35 +1,32 @@
 import streamlit as st
 from groq import Groq
-from PyPDF2 import PdfReader
+from pypdf import PdfReader
 
 # -----------------------------
-# PAGE CONFIG (NEW UI STYLE)
+# PAGE CONFIG
 # -----------------------------
 st.set_page_config(
     page_title="Fake News Detector AI",
     layout="wide"
 )
 
-# Header UI
 st.markdown("""
-# 🧠 Fake News Detection AI System
-### Verify News Credibility using Artificial Intelligence
+# 🧠 Fake News Detection System
+### AI-Powered News Verification Tool
 """)
 
-st.info("This system analyzes news text/PDF using AI reasoning, linguistic patterns, and factual consistency checks.")
+st.info("Upload a news article or paste text. The AI will analyze credibility, bias, and misinformation patterns.")
 
 # -----------------------------
-# SIDEBAR (CONTROL PANEL)
+# GROQ CLIENT
 # -----------------------------
-st.sidebar.title("🔧 Control Panel")
-
 client = Groq(api_key=st.secrets["GROQ_API_KEY"])
 
 # -----------------------------
-# PDF READER
+# PDF TEXT EXTRACTION
 # -----------------------------
-def extract_text(pdf_file):
-    reader = PdfReader(pdf_file)
+def extract_text_from_pdf(file):
+    reader = PdfReader(file)
     text = ""
     for page in reader.pages:
         text += page.extract_text() + "\n"
@@ -40,35 +37,34 @@ def extract_text(pdf_file):
 # -----------------------------
 def build_prompt(text):
     return f"""
-You are a professional fact-checking AI system.
+You are an advanced AI fact-checking system.
 
-Analyze the following news content and determine its credibility.
+Analyze the following news content:
 
-NEWS CONTENT:
 {text}
 
 TASK:
-1. Classify as: REAL / FAKE / MISLEADING
-2. Provide confidence score (0-100%)
-3. Identify misleading parts if any
-4. Detect emotional manipulation or bias
-5. Explain reasoning clearly
+1. Classify: REAL / FAKE / MISLEADING
+2. Give confidence score (0-100%)
+3. Identify bias or emotional manipulation
+4. Highlight suspicious claims
+5. Provide reasoning
 
 IMPORTANT:
-You are NOT browsing the internet. You are analyzing writing patterns, logic consistency, and factual structure.
+You are NOT using internet. You analyze language, logic, and writing patterns.
 
-OUTPUT FORMAT:
+FORMAT:
 Classification:
 Confidence Score:
 Risk Level:
-Key Reason:
-Detected Issues:
+Reason:
+Issues Found:
 """
 
 # -----------------------------
 # AI FUNCTION
 # -----------------------------
-def analyze(text):
+def analyze_news(text):
     response = client.chat.completions.create(
         model="llama-3.1-8b-instant",
         messages=[{"role": "user", "content": build_prompt(text)}],
@@ -77,36 +73,36 @@ def analyze(text):
     return response.choices[0].message.content
 
 # -----------------------------
-# MAIN UI TABS
+# UI TABS
 # -----------------------------
 tab1, tab2 = st.tabs(["📝 Paste News", "📄 Upload PDF"])
 
 news_text = ""
 
 with tab1:
-    news_text = st.text_area("Enter News Article Here", height=250)
+    news_text = st.text_area("Enter News Text", height=250)
 
 with tab2:
-    file = st.file_uploader("Upload News PDF", type=["pdf"])
-    if file:
-        news_text = extract_text(file)
+    uploaded_file = st.file_uploader("Upload News PDF", type=["pdf"])
+    if uploaded_file:
+        news_text = extract_text_from_pdf(uploaded_file)
         st.success("PDF Loaded Successfully")
-        st.text_area("Extracted Content", news_text, height=200)
+        st.text_area("Extracted Text", news_text, height=200)
 
 # -----------------------------
-# VERIFICATION INFO PANEL
+# VERIFICATION INFO
 # -----------------------------
-st.markdown("## 🔍 How This System Verifies News")
+st.markdown("## 🔍 How This System Works")
 
 st.warning("""
-This AI does NOT access live internet.
+This system does NOT use live internet data.
 
 It verifies news using:
-- Language analysis
-- Logical consistency
+- Language pattern analysis
+- Logical consistency checking
 - Bias detection
-- Emotional manipulation signals
-- Factual structure patterns
+- Emotional manipulation detection
+- AI reasoning model evaluation
 """)
 
 # -----------------------------
@@ -118,30 +114,21 @@ if st.button("🚀 Analyze News"):
         st.error("Please enter or upload news first")
 
     else:
-        with st.spinner("AI is analyzing the news..."):
+        with st.spinner("Analyzing news using AI..."):
 
-            result = analyze(news_text)
+            result = analyze_news(news_text)
 
         st.success("Analysis Complete")
 
-        # RESULT BOX
-        st.markdown("## 📊 Analysis Report")
+        st.markdown("## 📊 AI Report")
         st.text_area("Result", result, height=300)
 
-        # EXTRA EXPLANATION SECTION
-        st.markdown("## 🧠 Verification Method Used")
-        st.info("""
-AI evaluated:
-✔ Writing patterns  
-✔ Logical consistency  
-✔ Emotional tone  
-✔ Bias indicators  
-✔ Claim strength  
-""")
-
-        # DOWNLOAD
+        # -------------------------
+        # DOWNLOAD REPORT
+        # -------------------------
         st.download_button(
-            "Download Report",
-            result,
-            file_name="fake_news_report.txt"
+            label="Download Report",
+            data=result,
+            file_name="fake_news_report.txt",
+            mime="text/plain"
         )
